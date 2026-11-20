@@ -86,6 +86,7 @@ import {
 } from "@zcode/services/node";
 import {
   desktopMenuMessageIds,
+  type AppNavigationTarget,
   type HostQuitBlocker,
   type Locale,
   type AppSettings,
@@ -251,7 +252,11 @@ import { createWebRemoteControlSharedHostAttachments } from "./webRemoteControlS
 import { createDesktopHelpConfigReader } from "./desktopHelpConfig.js";
 import { registerPlatformIpcHandlers } from "./desktopMainIpcPlatform.js";
 import { createExecutableFileOpenConfirmer } from "@desktop/main/file-open-apps/index.js";
-import { registerAppControlNavigationIpc } from "#src/app-control-navigation/main.js";
+import {
+  createDesktopSessionLinkRouter,
+  registerAppControlNavigationIpc,
+} from "#src/app-control-navigation/main.js";
+import { focusTaskNotificationWindow } from "./desktopNotifications.js";
 import {
   loadCliMcpFromUserDirectory,
   migrateLegacyCommonMcp,
@@ -2259,6 +2264,29 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
   return win;
 }
 
+const sessionLinkRouter = createDesktopSessionLinkRouter({
+  windows: (workspacePath) => {
+    if (forceUpdateMainWindowCreationBlocked) return [];
+    const focused = BrowserWindow.getFocusedWindow();
+    const priority = (win: BrowserWindow) =>
+      Number(windowWorkspaceMap.get(win.id)?.has(workspacePath) ?? false) * 2 +
+      Number(win === focused);
+    return getMainApplicationWindows().sort((a, b) => priority(b) - priority(a));
+  },
+  focus: focusTaskNotificationWindow,
+});
+
+function openLocalSession(target: AppNavigationTarget) {
+  if (forceUpdateMainWindowCreationBlocked) {
+    focusForceUpdateGateWindow();
+    return;
+  }
+  sessionLinkRouter.open(target);
+  if (app.isReady() && getMainApplicationWindows().length === 0) {
+    void primaryWindowCoordinator.ensurePrimaryWindow("open-url-session");
+  }
+}
+
 registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
 app.on("open-url", (event, url) => {
   event.preventDefault();
@@ -2278,6 +2306,7 @@ app.on("open-url", (event, url) => {
     return;
   }
   handleDeepLink(url, logger, {
+    openLocalSession,
     confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
     resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
   });
@@ -2293,7 +2322,8 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
       argv,
       focusForceUpdateGateWindow,
       forceUpdateBlocked: forceUpdateMainWindowCreationBlocked,
-      handleDeepLink: (url, options) => handleDeepLink(url, logger, options),
+      handleDeepLink: (url, options) =>
+        handleDeepLink(url, logger, { ...options, openLocalSession }),
       handleOpenWorkspacePath: (path, options) =>
         handleOpenWorkspacePath(path, logger, {
           allowWithoutReadyWindow: true,
@@ -2581,7 +2611,11 @@ app.whenReady().then(async () => {
     });
   }
 
-  registerAppControlNavigationIpc(ipcMain, (contents) => BrowserWindow.fromWebContents(contents));
+  registerAppControlNavigationIpc(
+    ipcMain,
+    (contents) => BrowserWindow.fromWebContents(contents),
+    sessionLinkRouter.rendererReady,
+  );
   // 平台与远控两组 IPC 共用同一确认器，打开可执行类文件时语言跟随当前应用设置。
   const confirmExecutableFileOpen = createExecutableFileOpenConfirmer(
     () => currentApplicationLocale,
@@ -2876,6 +2910,7 @@ app.whenReady().then(async () => {
   const protocolUrl = extractDeepLinkUrlFromArgs(process.argv);
   if (protocolUrl && startupDeepLinkConsumptionGate.shouldHandleReadyProtocolUrl(protocolUrl)) {
     handleDeepLink(protocolUrl, logger, {
+      openLocalSession,
       confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
       resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
     });

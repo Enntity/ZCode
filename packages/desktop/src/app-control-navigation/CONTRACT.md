@@ -12,6 +12,19 @@ AppControlService → Host bridge → Main window bridge → platform → 原导
 
 发送事件不表示 opened。只有匹配请求及当前 generation 的真实导航回执可以返回 opened；Host 收口时复验可信连接。取消发送同一请求的撤销事件，renderer 必须在异步边界复验 signal。所有 pending 关联在完成或 teardown 后移除，无重试、持久缓存或业务超时推断。
 
+## Enntity desktop session links
+
+An `enntity-zcode://session/open?task=…&workspace=…` link selects an existing local conversation using its session ID and absolute workspace path. Main prefers a window that already shows the workspace. The renderer resolves the exact target in its project directory. A successful navigation receipt brings that window forward.
+
+```text
+Tessera → macOS open-url → Main → ready desktop navigation surface → project task selection
+                                                               ← opened → focus window
+```
+
+The renderer registers after the initial project directory read. Main retains the newest external request until a registered window can handle it. A later click cancels the earlier request. The request expires if the app cannot route it. An unknown task, a workspace mismatch, or an invalid link is ignored. This route selects conversations already visible to the local app and does not authorize opening a new folder, attaching a remote, starting a session, or sending a message.
+
+To verify, open two local conversations, leave the second one selected, then open a link for the first. Check that the first conversation becomes selected in the foreground. Repeat with ZCode closed and with the target workspace in another window. A link with a mismatched workspace should keep the current selection.
+
 ## SCT07 只读来源解析
 
 按 [App 控制规格 3.1](../../../../docs/architecture/zcode-app-control-design.md#31-跨项目只读发现修正2026-10-23)，Host 入口向 `createLocalServices.resolveAppControlDiscoverySource` 注入只读解析器。项目入口过滤和正文／写操作授权仍由服务层负责；本模块只解析已有在线来源并证明本次读取的连接代际。

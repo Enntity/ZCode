@@ -5,7 +5,9 @@ import {
   appNavigationHostMessageSchema,
   appNavigationRendererIpcSchema,
   type AppControlNavigationWindow,
+  type AppNavigationResult,
   type AppNavigationSource,
+  type AppNavigationTarget,
 } from "#src/app-control-navigation/contract.js";
 
 const surfaces = new WeakMap<BrowserWindow, AppControlNavigationWindow>();
@@ -40,6 +42,7 @@ function windowSurface(win: BrowserWindow): AppControlNavigationWindow {
 export function registerAppControlNavigationIpc(
   ipcMain: Pick<IpcMain, "on">,
   fromWebContents: (contents: WebContents) => BrowserWindow | null,
+  onRendererReady?: () => void,
 ): void {
   if (registered.has(ipcMain)) return;
   registered.add(ipcMain);
@@ -50,9 +53,96 @@ export function registerAppControlNavigationIpc(
     if (!parsed.success) return;
     const message = parsed.data;
     const surface = windowSurface(win);
-    if (message.type === "register") surface.register(message.generation);
-    else if (message.type === "unregister") surface.unregister(message.generation);
+    if (message.type === "register") {
+      surface.register(message.generation);
+      onRendererReady?.();
+    } else if (message.type === "unregister") surface.unregister(message.generation);
     else surface.complete(message);
+  });
+}
+
+interface SessionLinkRequest {
+  target: AppNavigationTarget;
+  abort: AbortController;
+  signal: AbortSignal;
+  attempted: Map<BrowserWindow, string>;
+  navigating: boolean;
+}
+
+/** 外部链接复用 renderer 的会话校验；Main 只等待就绪窗口和导航回执。 */
+export function createDesktopSessionLinkRouter(deps: {
+  windows(workspacePath: string): BrowserWindow[];
+  focus(win: BrowserWindow): void;
+}) {
+  let pending: SessionLinkRequest | undefined;
+  function drain() {
+    const request = pending;
+    if (!request || request.navigating || request.signal.aborted) return;
+    const windows = deps.windows(request.target.workspacePath);
+    for (const win of windows) {
+      const surface = surfaces.get(win);
+      const generation = surface?.generation;
+      if (!surface || !generation || request.attempted.get(win) === generation) continue;
+      request.attempted.set(win, generation);
+      request.navigating = true;
+      void navigateSessionLink(surface, request.target, request.signal).then((result) => {
+        if (pending !== request || request.signal.aborted) return;
+        request.navigating = false;
+        if (result.status === "opened" && !win.isDestroyed()) {
+          pending = undefined;
+          deps.focus(win);
+        } else {
+          drain();
+        }
+      });
+      return;
+    }
+    if (windows.length && windows.every((win) => surfaces.get(win)?.generation)) {
+      request.abort.abort();
+    }
+  }
+  return {
+    open(target: AppNavigationTarget) {
+      pending?.abort.abort();
+      const abort = new AbortController();
+      const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(20_000)]);
+      const request = {
+        target,
+        abort,
+        signal,
+        attempted: new Map(),
+        navigating: false,
+      };
+      pending = request;
+      signal.addEventListener(
+        "abort",
+        () => {
+          if (pending === request) pending = undefined;
+        },
+        { once: true },
+      );
+      drain();
+    },
+    rendererReady: drain,
+  };
+}
+
+function navigateSessionLink(
+  surface: AppControlNavigationWindow,
+  target: AppNavigationTarget,
+  signal: AbortSignal,
+): Promise<AppNavigationResult> {
+  return new Promise((resolve) => {
+    const requestId = crypto.randomUUID();
+    const cancel = () => surface.cancel(source, requestId);
+    const source: AppNavigationSource = {
+      reply: ({ result }) => {
+        signal.removeEventListener("abort", cancel);
+        resolve(result);
+      },
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    surface.open(source, { type: "app-navigation-open", requestId, target });
   });
 }
 

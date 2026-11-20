@@ -80,6 +80,7 @@ export interface AppControlNavigationBridge extends AppControlNavigationPort {
   dispose(): void;
 }
 export interface AppControlNavigationWindow {
+  readonly generation: string | undefined;
   register(generation: string): void;
   unregister(generation: string): void;
   open(
