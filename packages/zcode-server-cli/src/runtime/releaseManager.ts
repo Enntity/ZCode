@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createServiceLogger } from "@zcode/services/node";
-import { ZCODE_DATA_ROOT_DIR_NAME } from "@zcode/shared";
 import { withFileLock } from "@zcode/shared/node";
 import {
   releaseManifestSchema,
@@ -172,12 +171,8 @@ export class ReleaseManager {
   }
 
   private async assertCredentialCompatibility(manifest: ReleaseManifest): Promise<void> {
-    const filePath = join(
-      this.layout.dataBaseDir,
-      ZCODE_DATA_ROOT_DIR_NAME,
-      "v2",
-      "credentials.json",
-    );
+    // 旧 release 只读共享库；回滚保护继续检查共享库，Server 自有库不改变该判定。
+    const filePath = this.layout.sharedCredentialsFile;
     await withFileLock(filePath, async () => {
       const raw = await readFile(filePath, "utf8").catch((error) => {
         if ((error as { code?: string }).code === "ENOENT") return "";
