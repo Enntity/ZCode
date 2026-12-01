@@ -40,6 +40,9 @@ export function createAppControlNavigationWindow(deps: {
       finish(requestId, { status: "unavailable", reason }, true);
   };
   return {
+    get generation() {
+      return generation;
+    },
     register(next) {
       if (disposed || generation === next) return;
       invalidate("renderer-replaced");

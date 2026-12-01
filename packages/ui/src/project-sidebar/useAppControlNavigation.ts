@@ -12,6 +12,7 @@ export function useAppControlNavigation(
   props: Pick<ProjectSidebarProps, "isDesktop" | "isWebRemoteControl">,
   tree: ProjectTree,
   navigate: ProjectTaskNavigation,
+  loading: boolean,
 ): void {
   const platform = useOptionalPlatform();
   const latest = useRef({ tree, navigate });
@@ -19,7 +20,14 @@ export function useAppControlNavigation(
     latest.current = { tree, navigate };
   });
   useEffect(() => {
-    if (!props.isDesktop || props.isWebRemoteControl || !platform?.onAppControlNavigation) return;
+    // 冷启动时空目录无法判断链接目标，首次读取结束后再登记导航能力。
+    if (
+      loading ||
+      !props.isDesktop ||
+      props.isWebRemoteControl ||
+      !platform?.onAppControlNavigation
+    )
+      return;
     const lifetime = new AbortController();
     const handler: AppNavigationHandler = async (target, signal) => {
       const activeSignal = AbortSignal.any([signal, lifetime.signal]);
@@ -50,5 +58,5 @@ export function useAppControlNavigation(
       lifetime.abort();
       unregister();
     };
-  }, [platform, props.isDesktop, props.isWebRemoteControl]);
+  }, [loading, platform, props.isDesktop, props.isWebRemoteControl]);
 }

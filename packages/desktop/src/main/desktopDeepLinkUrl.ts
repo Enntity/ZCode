@@ -1,4 +1,5 @@
-import { ZCODE_PRODUCT_FLAVOR } from "@zcode/shared";
+import { isAbsolute } from "node:path";
+import { type AppNavigationTarget, ZCODE_PRODUCT_FLAVOR } from "@zcode/shared";
 
 export const DEEP_LINK_SCHEME = ZCODE_PRODUCT_FLAVOR === "enntity" ? "enntity-zcode" : "zcode";
 const DEEP_LINK_RE = new RegExp(`\\b${DEEP_LINK_SCHEME}:(?:\\/\\/|\\/)?[^\\s"'<>]+`, "i");
@@ -79,6 +80,35 @@ export function extractWorkspaceOpenPath(parsedUrl: URL): string | null {
 
   const path = parsedUrl.searchParams.get("path");
   return path && path.length > 0 ? path : null;
+}
+
+function isLocalSessionOpenUrl(url: URL): boolean {
+  return (
+    url.protocol === "enntity-zcode:" &&
+    DEEP_LINK_SCHEME === "enntity-zcode" &&
+    url.hostname === "session" &&
+    url.pathname === "/open"
+  );
+}
+
+export function extractLocalSessionTarget(url: URL): AppNavigationTarget | null {
+  if (!isLocalSessionOpenUrl(url) || url.username || url.password || url.port || url.hash)
+    return null;
+  const taskId = url.searchParams.get("task");
+  const workspacePath = url.searchParams.get("workspace");
+  if (
+    url.searchParams.size !== 2 ||
+    !taskId ||
+    !/^[A-Za-z0-9_-]{1,128}$/u.test(taskId) ||
+    !workspacePath ||
+    workspacePath.length > 4096 ||
+    !isAbsolute(workspacePath) ||
+    /^[\\/]{2}/u.test(workspacePath) ||
+    workspacePath.includes("\0")
+  ) {
+    return null;
+  }
+  return { taskId, workspacePath };
 }
 
 export function isShareImportUrl(parsedUrl: URL): boolean {
@@ -176,6 +206,10 @@ function isCompleteDeepLinkUrl(value: string): boolean {
 
   if (isWorkspaceOpenUrl(parsedUrl)) {
     return parsedUrl.searchParams.has("path");
+  }
+
+  if (isLocalSessionOpenUrl(parsedUrl)) {
+    return extractLocalSessionTarget(parsedUrl) !== null;
   }
 
   if (isShareImportUrl(parsedUrl)) {

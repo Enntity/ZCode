@@ -4,12 +4,14 @@ import { isAbsolute, resolve } from "node:path";
 import { app, BrowserWindow, dialog } from "electron";
 import type { WebContents } from "electron";
 import {
+  type AppNavigationTarget,
   type Locale,
   type OAuthProviderId,
   type OAuthStateRegistration,
   PlatformChannels,
 } from "@zcode/shared";
 import {
+  extractLocalSessionTarget,
   extractWorkspaceOpenPath,
   extractShareImportCode,
   DEEP_LINK_SCHEME,
@@ -22,6 +24,7 @@ import { registerLinuxDeepLinkProtocol } from "./desktopLinuxDeepLinkRegistratio
 
 interface DeepLinkWorkspaceGateOptions {
   canOpenWorkspace?: (workspacePath: string) => boolean;
+  openLocalSession?: (target: AppNavigationTarget) => void;
   confirmationCopy?: ExternalWorkspaceOpenDialogCopy;
   onWorkspaceOpenBlocked?: (workspacePath: string) => void;
   /** 业务窗口解析器；必须排除 CUA indicator 等 Main 辅助窗口。 */
@@ -250,6 +253,12 @@ export function handleDeepLink(
   } catch {
     logger.warn("[deep-link] 无法解析 URL:", url);
     return false;
+  }
+
+  const session = extractLocalSessionTarget(parsedUrl);
+  if (session && options.openLocalSession) {
+    options.openLocalSession(session);
+    return true;
   }
 
   if (isWorkspaceOpenUrl(parsedUrl)) {
