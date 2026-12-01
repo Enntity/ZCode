@@ -2,11 +2,13 @@ import {
   buildZCodeEndpointUrls,
   clientConfigReadOptionsSchema,
   parseClientConfigResponse,
+  parseClientConfigSnapshot,
   resolveOptionalZCodeAuthorization,
   type ApiClient,
   type ClientConfigResponse,
   type ClientConfigSnapshot,
   type ZCodeJwtTokenResolver,
+  ZCODE_PRODUCT_FLAVOR,
 } from "@zcode/shared";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import type { IClientConfigService } from "./clientConfig.js";
@@ -122,6 +124,8 @@ export function createClientConfigService(dependencies: {
   return {
     async getSnapshot(options = {}) {
       const { forceRefresh } = clientConfigReadOptionsSchema.parse(options);
+      // Enntity fork: this is vendor-hosted rollout config; the local snapshot is the empty one.
+      if (ZCODE_PRODUCT_FLAVOR === "enntity") return parseClientConfigSnapshot({ code: 0 });
       const context = await dependencies.resolveRequestContext();
       const authorization = await resolveOptionalZCodeAuthorization(
         dependencies.resolveZcodeJwtToken,

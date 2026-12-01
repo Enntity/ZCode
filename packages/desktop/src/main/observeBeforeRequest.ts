@@ -1,4 +1,5 @@
 import type { WebRequest, OnBeforeRequestListenerDetails } from "electron";
+import { installVendorRequestBlock } from "./vendorRequestBlock.js";
 
 type Observer = (details: OnBeforeRequestListenerDetails) => void;
 type RequestSource = Pick<WebRequest, "onBeforeRequest">;
@@ -17,24 +18,22 @@ export function subscribeBeforeRequest(
   }
   const entries = observers;
   const update = () => {
+    // Enntity fork: this dispatcher is the session's only listener, so it carries the vendor
+    // block and hands it back (never `null`) when the last observer leaves.
     if (!entries.size) {
-      source.onBeforeRequest(null);
+      installVendorRequestBlock(source);
       sources.delete(source);
       return;
     }
-    source.onBeforeRequest(
-      { urls: [...new Set([...entries.values()].flatMap((entry) => entry.urls))] },
-      (details, callback) => {
-        callback({});
-        for (const [listener, entry] of entries) {
-          try {
-            if (entry.patterns.some((pattern) => pattern.test(details.url))) listener(details);
-          } catch {
-            /* 观测错误不得阻断网络或其他观测者 */
-          }
+    installVendorRequestBlock(source, (details) => {
+      for (const [listener, entry] of entries) {
+        try {
+          if (entry.patterns.some((pattern) => pattern.test(details.url))) listener(details);
+        } catch {
+          /* 观测错误不得阻断网络或其他观测者 */
         }
-      },
-    );
+      }
+    });
   };
   const patterns = urls.map(
     (pattern) =>

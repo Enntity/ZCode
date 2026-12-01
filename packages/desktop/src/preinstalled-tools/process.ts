@@ -1,3 +1,4 @@
+import { installNodeVendorNetworkGuard } from "@zcode/shared/node";
 import { dirname } from "node:path";
 import {
   mainToPreinstalledToolsSchema,
@@ -13,6 +14,9 @@ import {
 import { PreinstalledToolsCoordinator } from "@desktop/preinstalled-tools/coordinator.js";
 
 declare const __ZCODE_PREINSTALL_TEST_BUILD__: boolean;
+
+// Enntity fork: this utility process downloads archives; the vendor guard is per process.
+installNodeVendorNetworkGuard();
 
 const parent = process.parentPort;
 if (!parent) throw new Error("预装工具进程需要父进程通信端口");

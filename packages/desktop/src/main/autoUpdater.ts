@@ -1617,6 +1617,8 @@ export function refreshAutoUpdaterReleaseChannel(
   reason = "settings receivePreviewUpdates changed",
 ) {
   if (quitAndInstallState !== "idle") return;
+  // Enntity fork: a settings change must not start a check on a disabled updater.
+  if (autoUpdaterDisabledForProductFlavor) return;
   const nextChannel: ElectronReleaseChannel = receivePreviewUpdates ? "preview" : "stable";
 
   if (!canUseAutoUpdaterInCurrentRuntime()) {

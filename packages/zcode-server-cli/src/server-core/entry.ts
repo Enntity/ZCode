@@ -1,4 +1,8 @@
+import { installNodeVendorNetworkGuard } from "@zcode/shared/node";
 import { runServerCore } from "./core.js";
+
+// Enntity fork: Core is its own process, so it installs the vendor host guard itself.
+installNodeVendorNetworkGuard();
 
 const generation = Number(process.argv[2] ?? 0);
 void runServerCore(generation).catch((error: unknown) => {
