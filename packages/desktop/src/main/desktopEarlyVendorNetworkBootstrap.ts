@@ -1,16 +1,12 @@
 import { app, session, shell, type Session } from "electron";
 import { isBlockedVendorUrl } from "@zcode/shared";
 import { installNodeVendorNetworkGuard } from "@zcode/shared/node";
+import { installVendorRequestBlock } from "./vendorRequestBlock.js";
 
 installNodeVendorNetworkGuard();
 
 function installVendorBlock(target: Session): void {
-  target.webRequest.onBeforeRequest(
-    { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
-    (details, callback) => {
-      callback(isBlockedVendorUrl(details.url) ? { cancel: true } : {});
-    },
-  );
+  installVendorRequestBlock(target.webRequest);
 }
 
 // Each Electron session owns its request filter. Redirect requests pass through

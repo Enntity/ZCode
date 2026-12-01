@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { SAVED_WORKFLOW_GLOBAL_DIR } from "@zcode/contracts";
 import { ZCODE_DATA_ROOT_DIR_NAME } from "@zcode/shared";
 import { resolveManagedWorktreeRoot } from "@zcode/shared/managed-worktree";
+import { resolveDefaultBrowserStatePath } from "../browser/storage-state.js";
 import { resolveDefaultSkillRoots } from "../skills/roots.js";
 import { resolveDefaultCustomCommandRoots } from "../commands/roots.js";
 import { getDefaultSessionDbPath } from "./session-store/paths.js";
@@ -32,4 +34,15 @@ test("per-user folders added upstream in v3.18 resolve under the fork root", () 
   assert.equal(ZCODE_DATA_ROOT_DIR_NAME, ".enntity-zcode");
   const base = join(homedir(), "enntity-root-test-base");
   assert.equal(resolveManagedWorktreeRoot(base), join(base, ".enntity-zcode", "worktrees"));
+});
+
+test("the default browser sign-in state added upstream in v4.0 resolves under the fork root", () => {
+  assert.equal(
+    resolveDefaultBrowserStatePath({ HOME: "/Users/dev" }, "darwin"),
+    join("/Users/dev", ".enntity-zcode", "cli", "browser-state.json"),
+  );
+});
+
+test("global saved workflows resolve under the fork root", () => {
+  assert.equal(SAVED_WORKFLOW_GLOBAL_DIR, ".enntity-zcode/workflows");
 });

@@ -53,6 +53,23 @@ the Enntity GitHub repository. Ordinary local diagnostics remain available.
 Packaging builds use official
 Electron and builder artifact sources and do not publish artifacts.
 
+Preinstalled tools (upstream v4.0: managed Python, qpdf, Pandoc, Poppler, and
+LibreOffice archives) have no default download source in the fork, because
+upstream's default is the vendor CDN. Every tool is therefore listed with no
+target and nothing is downloaded at startup. An operator may supply an ordered
+list of own mirrors with `ZCODE_PREINSTALLED_TOOLS_CDN_BASE_URL`; vendor hosts
+stay blocked there too. The tools worker and the Source Server Core process install
+the outbound guard like every other process entry, and the desktop imports it
+before any other module. The public client config (upstream v4.0: plugin store
+order, draft model migration) is vendor-hosted rollout metadata; the fork
+returns the local empty snapshot and resolves no endpoint. Marketing campaigns
+are vendor-hosted too: the fork reports none and neither queries nor reports. Electron keeps one
+`onBeforeRequest` listener per session, so the Resource Manager's request
+observer shares that listener with the vendor block and hands it back when the
+window closes. The CLI's default browser sign-in state file is
+`~/.enntity-zcode/cli/browser-state.json`; an upstream install's saved logins
+are never loaded.
+
 ## Ownership and boundaries
 
 The shared environment/product-flavor resolver owns fork flavor selection.
@@ -85,6 +102,11 @@ provider-selection flow.
   selectable.
 - Desktop and CLI data/config defaults stay under the Enntity ZCode root and
   never inherit upstream credentials or configuration.
+- With no operator mirror configured, no preinstalled tool has a download
+  target and startup makes no tool download request.
+- Opening and closing the Resource Manager leaves the session's vendor block
+  in place.
+- Opening a new draft makes no client-config request.
 - Packaging continues to support local macOS arm64 builds and has no upload or
   publish side effect.
 - The CLI's headless permission default remains approval-oriented (`edit`), not
