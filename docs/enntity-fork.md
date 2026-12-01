@@ -62,7 +62,8 @@ stay blocked there too. The tools worker and the Source Server Core process inst
 the outbound guard like every other process entry, and the desktop imports it
 before any other module. The public client config (upstream v4.0: plugin store
 order, draft model migration) is vendor-hosted rollout metadata; the fork
-returns the local empty snapshot and resolves no endpoint. Electron keeps one
+returns the local empty snapshot and resolves no endpoint. Marketing campaigns
+are vendor-hosted too: the fork reports none and neither queries nor reports. Electron keeps one
 `onBeforeRequest` listener per session, so the Resource Manager's request
 observer shares that listener with the vendor block and hands it back when the
 window closes. The CLI's default browser sign-in state file is
