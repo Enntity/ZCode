@@ -2491,6 +2491,7 @@ exceptions:
       - apps/zcode-cli/packages/adapters/src/model/openrouter-flashx-web-search.ts
       - apps/zcode-cli/packages/adapters/src/network/vendor-network-guard.ts
       - packages/desktop/src/main/desktopEarlyVendorNetworkBootstrap.ts
+      - packages/desktop/src/main/vendorRequestBlock.ts
       - packages/shared/src/node/vendorNetworkGuard.ts
       - packages/shared/src/vendor-network-policy.ts
     reason: Enntity fork files implementing the documented vendor-network host policy and local dynamic-workflow enablement (docs/enntity-fork.md); they have no upstream counterpart and adopting the whole shared/adapters/desktop directories is out of scope for this fork.
