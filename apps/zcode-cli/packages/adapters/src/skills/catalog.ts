@@ -40,7 +40,8 @@ import {
 } from "./index.js";
 import { findWorktreeRoot, resolveDefaultSkillRoots } from "./roots.js";
 
-const ZCODE_DIR = ".zcode";
+// Enntity fork: user-level skills live under the fork root (see roots.ts).
+const USER_ZCODE_DIR = ".enntity-zcode";
 const AGENTS_DIR = ".agents";
 
 export interface SkillCatalogSourceOptions {
@@ -222,7 +223,7 @@ async function createSharedSkillCatalogEntry(
     load: () => loader.load(),
     // 缺失目录只在这些边界之内向上找锚点：不监听用户目录这类大目录。
     bounds: [
-      join(home, ZCODE_DIR),
+      join(home, USER_ZCODE_DIR),
       join(home, AGENTS_DIR),
       projectBound,
       ...(options.additionalDirectories ?? []),

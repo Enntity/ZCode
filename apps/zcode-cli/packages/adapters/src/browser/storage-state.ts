@@ -48,7 +48,8 @@ export interface LoadBrowserStorageStateOptions {
   nowMs?: () => number;
 }
 
-const DEFAULT_BROWSER_STATE_PATH_SEGMENTS = [".zcode", "cli", "browser-state.json"] as const;
+// Enntity fork: the per-user root is the fork root, so an upstream install's saved logins are never loaded.
+const DEFAULT_BROWSER_STATE_PATH_SEGMENTS = [".enntity-zcode", "cli", "browser-state.json"] as const;
 const UTF8_BOM = "﻿";
 const SESSION_COOKIE_EXPIRES = -1;
 const MAX_COOKIE_EXPIRES_SECONDS = 253402300799;
