@@ -2281,6 +2281,7 @@ function openLocalSession(target: AppNavigationTarget) {
     focusForceUpdateGateWindow();
     return;
   }
+  logger.info("[deep-link] 会话打开请求已接收", { taskId: target.taskId });
   sessionLinkRouter.open(target);
   if (app.isReady() && getMainApplicationWindows().length === 0) {
     void primaryWindowCoordinator.ensurePrimaryWindow("open-url-session");

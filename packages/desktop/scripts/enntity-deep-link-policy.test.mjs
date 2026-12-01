@@ -15,20 +15,20 @@ test("Enntity deep links use an isolated scheme for callbacks and workspace open
 
 test("Enntity session links carry the exact local task and workspace", () => {
   const url =
-    "enntity-zcode://session/open?task=sess_example-123&workspace=%2FVolumes%2FJMac%20External%2FA%2BB";
+    "enntity-zcode://session/open?task=sess_example-123&workspace=%2FUsers%2Fexample%2FMy%20Projects%2FA%2BB";
   assert.equal(extractDeepLinkUrlFromArgs(["--", url]), url);
   assert.deepEqual(extractLocalSessionTarget(new URL(url)), {
     taskId: "sess_example-123",
-    workspacePath: "/Volumes/JMac External/A+B",
+    workspacePath: "/Users/example/My Projects/A+B",
   });
   for (const candidate of [
     url.replace("enntity-zcode:", "zcode:"),
     url.replace("session/open", "workspace/open"),
     url.replace("session/open", "user@session/open"),
     url.replace("sess_example-123", "sess_%2Fexample"),
-    url.replace("%2FVolumes", "Volumes"),
-    url.replace("%2FVolumes", "%2F%2Fnetwork"),
-    url.replace("%2FVolumes", "%2FVolumes%00"),
+    url.replace("%2FUsers", "Users"),
+    url.replace("%2FUsers", "%2F%2Fnetwork"),
+    url.replace("%2FUsers", "%2FUsers%00"),
     url + "&workspace=%2Ftmp",
     url + "&workspaceIdentity=remote",
     "enntity-zcode://session/open?task=sess_example-123",
